@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0d1016">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CueStage">
+  <link rel="manifest" href="manifest.json">
+  <title>CueStage — Teleprompter</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Top Studio Control Bar -->
+    <header class="control-bar" id="controlBar" aria-label="Teleprompter controls">
+      <div class="bar-group bar-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">CueStage</span>
+        <button type="button" class="btn btn-accent" id="openScriptsBtn" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="12" y1="18" x2="12" y2="12"/>
+            <line x1="9" y1="15" x2="15" y2="15"/>
+          </svg>
+          <span>Scripts</span>
+        </button>
+      </div>
+
+      <!-- Playback Controls -->
+      <div class="bar-group bar-playback">
+        <button type="button" class="btn btn-icon" id="resetBtn" title="Reset to top (R)" aria-label="Reset to top">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="1 4 1 10 7 10"/>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+          </svg>
+        </button>
+
+        <button type="button" class="btn btn-play" id="playPauseBtn" title="Play / Pause (Space)" aria-pressed="false">
+          <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <polygon points="6 3 20 12 6 21 6 3"/>
+          </svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" rx="1"/>
+            <rect x="14" y="4" width="4" height="16" rx="1"/>
+          </svg>
+          <span id="playPauseLabel">Play</span>
+        </button>
+
+        <button type="button" class="btn btn-voice" id="voiceToggleBtn" title="Voice-Activated Scrolling (M)" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+          <span id="voiceLabel">Voice</span>
+          <span class="voice-meter" aria-hidden="true">
+            <span class="voice-meter-fill" id="voiceMeterFill"></span>
+          </span>
+        </button>
+
+        <button type="button" class="btn btn-icon btn-mobile-settings" id="mobileSettingsBtn" title="Toggle settings" aria-label="Toggle settings" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="21" x2="4" y2="14"/>
+            <line x1="4" y1="10" x2="4" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12" y2="3"/>
+            <line x1="20" y1="21" x2="20" y2="16"/>
+            <line x1="20" y1="12" x2="20" y2="3"/>
+            <line x1="1" y1="14" x2="7" y2="14"/>
+            <line x1="9" y1="8" x2="15" y2="8"/>
+            <line x1="17" y1="16" x2="23" y2="16"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Collapsible Settings Tray (always visible on desktop, expandable on phone) -->
+      <div class="settings-tray" id="settingsTray">
+        <!-- Speed Control -->
+        <div class="bar-group bar-slider" role="group" aria-label="Scroll speed">
+          <label class="control-label" for="speedSlider">
+            <span>Speed</span>
+            <output class="control-value" id="speedValue" for="speedSlider">35</output>
+          </label>
+          <div class="slider-row">
+            <button type="button" class="btn-nudge" id="speedDownBtn" aria-label="Decrease speed">−</button>
+            <input
+              type="range"
+              id="speedSlider"
+              min="5"
+              max="150"
+              step="1"
+              value="35"
+              aria-valuetext="Speed 35"
+            >
+            <button type="button" class="btn-nudge" id="speedUpBtn" aria-label="Increase speed">+</button>
+          </div>
+        </div>
+
+        <!-- Mic Sensitivity Control (for Voice Scroll) -->
+        <div class="bar-group bar-slider bar-slider-compact" role="group" aria-label="Voice sensitivity">
+          <label class="control-label" for="micSensitivitySlider">
+            <span>Mic Sens</span>
+            <output class="control-value" id="micSensitivityValue" for="micSensitivitySlider">65%</output>
+          </label>
+          <input
+            type="range"
+            id="micSensitivitySlider"
+            min="10"
+            max="95"
+            step="5"
+            value="65"
+            aria-valuetext="65 percent sensitivity"
+          >
+        </div>
+
+        <!-- Font Size Control -->
+        <div class="bar-group bar-slider bar-slider-compact" role="group" aria-label="Text size">
+          <label class="control-label" for="fontSizeSlider">
+            <span>Size</span>
+            <output class="control-value" id="fontSizeValue" for="fontSizeSlider">64px</output>
+          </label>
+          <input
+            type="range"
+            id="fontSizeSlider"
+            min="28"
+            max="112"
+            step="2"
+            value="64"
+            aria-valuetext="64 pixels"
+          >
+        </div>
+
+        <!-- Margin Control -->
+        <div class="bar-group bar-slider bar-slider-compact" role="group" aria-label="Reading width">
+          <label class="control-label" for="marginSlider">
+            <span>Margins</span>
+            <output class="control-value" id="marginValue" for="marginSlider">14%</output>
+          </label>
+          <input
+            type="range"
+            id="marginSlider"
+            min="4"
+            max="34"
+            step="2"
+            value="14"
+            aria-valuetext="14 percent"
+          >
+        </div>
+
+        <!-- Mirror & View Controls -->
+        <div class="bar-group bar-mirrors">
+          <button type="button" class="btn btn-toggle" id="countdownToggleBtn" title="3-second countdown before rolling" aria-pressed="false">
+            <span>3s Cue</span>
+          </button>
+
+          <button type="button" class="btn btn-toggle" id="mirrorVBtn" title="Mirror Vertical View (V)" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="12" x2="21" y2="12" stroke-dasharray="2 2"/>
+              <polyline points="8 7 12 3 16 7"/>
+              <polyline points="8 17 12 21 16 17"/>
+            </svg>
+            <span>Mirror V</span>
+          </button>
+
+          <button type="button" class="btn btn-toggle" id="mirrorHBtn" title="Mirror Horizontal View (H)" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="3" x2="12" y2="21" stroke-dasharray="2 2"/>
+              <polyline points="7 8 3 12 7 16"/>
+              <polyline points="17 8 21 12 17 16"/>
+            </svg>
+            <span>Mirror H</span>
+          </button>
+
+          <button type="button" class="btn btn-icon btn-toggle" id="guideToggleBtn" title="Toggle reading eye-line guide (G)" aria-label="Toggle reading guide" aria-pressed="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="2" y1="12" x2="6" y2="12"/>
+              <line x1="18" y1="12" x2="22" y2="12"/>
+              <rect x="6" y="7" width="12" height="10" rx="2"/>
+            </svg>
+          </button>
+
+          <button type="button" class="btn btn-icon" id="fullscreenBtn" title="Toggle Fullscreen (F)" aria-label="Toggle fullscreen">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 3 21 3 21 9"/>
+              <polyline points="9 21 3 21 3 15"/>
+              <line x1="21" y1="3" x2="14" y2="10"/>
+              <line x1="3" y1="21" x2="10" y2="14"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Progress Strip -->
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- Main Teleprompter Stage -->
+    <main class="stage-wrapper" id="stageWrapper">
+      <!-- Mirror-transformed stage container -->
+      <div class="prompter-stage" id="prompterStage">
+        <!-- Eye-line reading guide -->
+        <div class="reading-guide" id="readingGuide" aria-hidden="true">
+          <span class="guide-marker guide-left">▶</span>
+          <span class="guide-line"></span>
+          <span class="guide-marker guide-right">◀</span>
+        </div>
+
+        <!-- Scrollable script viewport -->
+        <div class="script-viewport" id="scriptViewport" tabindex="0" aria-label="Teleprompter script area">
+          <div class="script-spacer-top" aria-hidden="true"></div>
+          <article class="script-content" id="scriptContent"></article>
+          <div class="script-spacer-bottom" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- Countdown Overlay -->
+      <div class="countdown-overlay" id="countdownOverlay" hidden aria-live="assertive">
+        <span class="countdown-number" id="countdownNumber">3</span>
+      </div>
+
+      <!-- Toast Notification (for Mic permission / HTTPS notice) -->
+      <div class="toast-banner" id="toastBanner" role="status" aria-live="polite" hidden></div>
+    </main>
+
+    <!-- Bottom Studio Status & Shortcut Bar (never overlaps script text) -->
+    <footer class="shortcut-bar" id="shortcutBar">
+      <div class="shortcut-hints">
+        <span><kbd>Space</kbd> Play/Pause</span>
+        <span><kbd>M</kbd> Voice</span>
+        <span><kbd>↑</kbd><kbd>↓</kbd> Speed</span>
+        <span><kbd>V</kbd> Mirror V</span>
+        <span><kbd>H</kbd> Mirror H</span>
+        <span><kbd>R</kbd> Reset</span>
+        <span><kbd>E</kbd> Scripts</span>
+        <span><kbd>F</kbd> Fullscreen</span>
+      </div>
+      <div class="status-pills" id="statusPills" aria-live="polite">
+        <span class="status-pill status-pill-voice" id="voiceStatusPill" hidden></span>
+        <span class="status-pill" id="mirrorStatusPill" hidden></span>
+        <span class="status-pill status-pill-meta" id="scriptMetaPill"></span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Script Editor & Library Modal Dialog -->
+  <dialog id="scriptDialog" class="script-dialog" closedby="any" aria-labelledby="scriptDialogTitle">
+    <div class="dialog-layout">
+      <header class="dialog-header">
+        <div>
+          <h1 id="scriptDialogTitle">Script Studio</h1>
+          <p class="dialog-subtitle">Paste, write, or import a script. Changes save automatically.</p>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="btn btn-icon" aria-label="Close script studio">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </form>
+      </header>
+
+      <div class="dialog-body">
+        <!-- Saved Scripts Sidebar -->
+        <aside class="script-sidebar" aria-label="Saved scripts">
+          <div class="sidebar-top">
+            <button type="button" class="btn btn-accent btn-full" id="newScriptBtn">+ New Script</button>
+            <label class="btn btn-secondary btn-full file-import-label">
+              <span>Import .txt / .md</span>
+              <input type="file" id="importFileInput" accept=".txt,.md,text/plain,text/markdown" hidden>
+            </label>
+          </div>
+          <ul class="script-list" id="scriptList" role="listbox" aria-label="Saved scripts list"></ul>
+        </aside>
+
+        <!-- Script Editor Panel -->
+        <section class="script-editor" aria-label="Edit active script">
+          <div class="editor-title-row">
+            <label class="sr-only" for="scriptTitleInput">Script title</label>
+            <input
+              type="text"
+              id="scriptTitleInput"
+              class="title-input"
+              placeholder="Untitled Script"
+              maxlength="100"
+            >
+            <button type="button" class="btn btn-danger-ghost" id="deleteScriptBtn" title="Delete this script">Delete</button>
+          </div>
+
+          <label class="sr-only" for="scriptTextarea">Script body</label>
+          <textarea
+            id="scriptTextarea"
+            class="script-textarea"
+            placeholder="Paste or type your script here...&#10;&#10;Tip: Use blank lines between paragraphs for natural breathing pauses."
+            autofocus
+          ></textarea>
+
+          <div class="editor-footer">
+            <div class="editor-stats" id="editorStats">0 words · ~0:00</div>
+            <div class="editor-actions">
+              <button type="button" class="btn btn-secondary" id="clearScriptBtn">Clear</button>
+              <button type="button" class="btn btn-primary" id="useScriptBtn">Load on Prompter</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

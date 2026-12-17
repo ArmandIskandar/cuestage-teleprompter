@@ -1,0 +1,10 @@
+{
+  "name": "CueStage Teleprompter",
+  "short_name": "CueStage",
+  "description": "Studio teleprompter with voice-activated scrolling, speed control, and mirror vertical view.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#0d1016",
+  "orientation": "any"
+}
